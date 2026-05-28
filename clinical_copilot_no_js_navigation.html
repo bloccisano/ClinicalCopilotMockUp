@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Clinical Copilot No-JS Demo</title>
+<style>
+:root{
+  --navy:#071b4d;--blue:#2563eb;--teal:#14b8a6;--purple:#7c3aed;
+  --red:#dc2626;--amber:#d97706;--green:#16a34a;--ink:#102033;--muted:#667085;
+  --border:#dbe7f3;--shadow:0 18px 50px rgba(8,31,72,.13);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;color:var(--ink);background:linear-gradient(135deg,#edf7ff,#f8fbff 55%,#f5f0ff);min-height:100vh}
+input[type="radio"]{position:absolute;left:-9999px}
+.shell{max-width:1240px;margin:0 auto;padding:20px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:14px}
+.brand{display:flex;gap:12px;align-items:center;color:var(--navy);font-weight:850;font-size:25px;letter-spacing:-.03em}
+.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,var(--blue),var(--teal));display:grid;place-items:center;color:#fff;box-shadow:var(--shadow)}
+.pill{background:#fff;border:1px solid var(--border);border-radius:999px;padding:9px 13px;color:var(--muted);font-size:13px}
+.app{display:grid;grid-template-columns:82px 1fr 350px;gap:15px}
+.rail,.main,.side{background:rgba(255,255,255,.92);border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow)}
+.rail{padding:14px 10px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.navlabel{width:52px;height:52px;border-radius:17px;color:#64748b;cursor:pointer;display:grid;place-items:center}
+.navlabel svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.main{padding:18px;min-height:790px}
+.side{padding:16px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;color:var(--navy);font-size:30px;letter-spacing:-.04em}
+h2{margin:0 0 12px;color:var(--navy);font-size:18px}
+.sub{color:var(--muted);margin-top:4px}
+.header{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:14px}
+.search{background:#fff;border:1px solid var(--border);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:8px;min-width:300px}
+.search input{position:static;left:auto;border:0;outline:0;width:100%;font:inherit;background:transparent}
+.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:16px}
+.tab{border:1px solid var(--border);background:#fff;color:var(--muted);font-weight:700;border-radius:999px;padding:10px 13px;cursor:pointer;white-space:nowrap}
+.screen{display:none}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.card,.panel{background:#fff;border:1px solid var(--border);border-radius:20px;padding:14px}
+.card .num{font-size:30px;font-weight:850;color:var(--navy);line-height:1}.card .label{font-size:13px;color:var(--muted);margin-top:5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.item{background:#fbfdff;border:1px solid #e7eef8;border-radius:16px;padding:12px;margin-bottom:10px;cursor:pointer}
+.item:hover{border-color:#bdd7ff;box-shadow:0 10px 22px rgba(37,99,235,.08)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}.title{font-weight:800}.small{font-size:12px;color:var(--muted)}
+.tag{font-size:12px;padding:5px 8px;border-radius:999px;background:#eef4ff;color:#1d4ed8;white-space:nowrap}
+.tag.red{background:#fff0f0;color:#b91c1c}.tag.amber{background:#fff7e6;color:#a16207}.tag.green{background:#edfff5;color:#15803d}.tag.purple{background:#f3edff;color:#6d28d9}
+.detail{background:linear-gradient(135deg,#fff,#f5f9ff);border:1px solid var(--border);border-radius:22px;padding:16px;margin-bottom:14px}
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.info{background:#fff;border:1px solid var(--border);border-radius:14px;padding:10px}
+label.formlabel{display:block;font-size:12px;font-weight:800;color:var(--muted);margin:12px 0 6px}
+input.text,select,textarea{width:100%;border:1px solid var(--border);border-radius:14px;padding:12px;font:inherit;background:#fff;outline:none}
+textarea{min-height:92px;resize:vertical}
+.btns{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.btn{border:0;border-radius:14px;padding:11px 14px;background:var(--blue);color:#fff;font-weight:800;cursor:pointer}
+.btn.secondary{background:#edf4ff;color:#1d4ed8}.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--border)}
+.copilot{background:linear-gradient(135deg,#0b1f55,#3654d4 70%,#7c3aed);color:#fff;border-radius:22px;padding:16px;box-shadow:var(--shadow)}
+.copilot h2{color:#fff}.ai-output{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:12px;min-height:90px;white-space:pre-wrap;line-height:1.35}
+.screen-title:after{content:"Today’s Care Command Centre"}
+.screen-sub:after{content:"Priority work grouped by urgency, patient flow and pending decisions."}
+
+/* Main screen switching */
+#view-dashboard:checked ~ .app #screen-dashboard,
+#view-patients:checked ~ .app #screen-patients,
+#view-consults:checked ~ .app #screen-consults,
+#view-tasks:checked ~ .app #screen-tasks,
+#view-messages:checked ~ .app #screen-messages,
+#view-copilot:checked ~ .app #screen-copilot{display:block}
+
+#view-dashboard:checked ~ .app label[for="view-dashboard"],
+#view-patients:checked ~ .app label[for="view-patients"],
+#view-consults:checked ~ .app label[for="view-consults"],
+#view-tasks:checked ~ .app label[for="view-tasks"],
+#view-messages:checked ~ .app label[for="view-messages"],
+#view-copilot:checked ~ .app label[for="view-copilot"]{background:linear-gradient(135deg,#eaf5ff,#eef2ff);color:var(--blue)}
+
+#view-dashboard:checked ~ .app .screen-title:after{content:"Today’s Care Command Centre"}
+#view-patients:checked ~ .app .screen-title:after{content:"Patient Workspace"}
+#view-consults:checked ~ .app .screen-title:after{content:"Consults & Referrals"}
+#view-tasks:checked ~ .app .screen-title:after{content:"My Workflow Tasks"}
+#view-messages:checked ~ .app .screen-title:after{content:"Team Messages"}
+#view-copilot:checked ~ .app .screen-title:after{content:"Clinical Copilot Assistant"}
+
+#view-dashboard:checked ~ .app .screen-sub:after{content:"Priority work grouped by urgency, patient flow and pending decisions."}
+#view-patients:checked ~ .app .screen-sub:after{content:"Open the list, view patient context, results and discharge workspace."}
+#view-consults:checked ~ .app .screen-sub:after{content:"Create, review and follow up specialty advice."}
+#view-tasks:checked ~ .app .screen-sub:after{content:"Prioritised clinical and administrative actions."}
+#view-messages:checked ~ .app .screen-sub:after{content:"Simulated team message threads."}
+#view-copilot:checked ~ .app .screen-sub:after{content:"Ask for summaries, drafts and workflow prioritisation."}
+
+@media(max-width:1050px){.app{grid-template-columns:72px 1fr}.side{grid-column:2}.cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.shell{padding:10px}.topbar,.header{display:block}.app{display:block}.rail{flex-direction:row;overflow:auto;margin-bottom:10px}.main,.side{margin-bottom:10px}.search{min-width:0;margin-top:12px}.cards,.grid,.info-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <input type="radio" name="view" id="view-dashboard" checked>
+  <input type="radio" name="view" id="view-patients">
+  <input type="radio" name="view" id="view-consults">
+  <input type="radio" name="view" id="view-tasks">
+  <input type="radio" name="view" id="view-messages">
+  <input type="radio" name="view" id="view-copilot">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" width="25" height="25"><path d="M12 3l1.7 5.1L19 10l-5.3 1.9L12 17l-1.7-5.1L5 10l5.3-1.9L12 3z" fill="currentColor"/></svg></div>
+      <div>Clinical Copilot<br><span style="font-size:14px;color:#2563eb;letter-spacing:0">Interactive app demo</span></div>
+    </div>
+    <div class="pill">No-script version. Navigation works in restricted previews.</div>
+  </div>
+
+  <div class="app">
+    <nav class="rail">
+      <label class="navlabel" for="view-dashboard" title="Dashboard"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg></label>
+      <label class="navlabel" for="view-patients" title="Patients"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></label>
+      <label class="navlabel" for="view-consults" title="Consults"><svg viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 13h6"/><path d="M9 17h6"/></svg></label>
+      <label class="navlabel" for="view-tasks" title="Tasks"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></label>
+      <label class="navlabel" for="view-messages" title="Messages"><svg viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg></label>
+      <label class="navlabel" for="view-copilot" title="Copilot"><svg viewBox="0 0 24 24"><path d="M12 3l1.7 5.1L19 10l-5.3 1.9L12 17l-1.7-5.1L5 10l5.3-1.9L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg></label>
+    </nav>
+
+    <main class="main">
+      <div class="header">
+        <div><h1 class="screen-title"></h1><div class="sub screen-sub"></div></div>
+        <div class="search"><span>Search</span><input class="text" placeholder="Patient, task, referral, consult..." /></div>
+      </div>
+
+      <div class="tabs">
+        <label class="tab" for="view-dashboard">Overview</label>
+        <label class="tab" for="view-patients">Patient List</label>
+        <label class="tab" for="view-consults">Consults</label>
+        <label class="tab" for="view-tasks">Tasks</label>
+        <label class="tab" for="view-messages">Messages</label>
+        <label class="tab" for="view-copilot">AI Assistant</label>
+      </div>
+
+      <section class="screen" id="screen-dashboard">
+        <div class="cards">
+          <div class="card"><div class="num">12</div><div class="label">Patients on list</div></div>
+          <div class="card"><div class="num" style="color:var(--amber)">8</div><div class="label">Tasks due today</div></div>
+          <div class="card"><div class="num" style="color:var(--red)">4</div><div class="label">High priority alerts</div></div>
+          <div class="card"><div class="num">3</div><div class="label">Pending consults</div></div>
+        </div>
+        <div class="grid">
+          <div class="panel"><h2>Priority Work</h2>
+            <label class="item" for="view-patients"><div class="row"><span class="title">Review abnormal results</span><span class="tag red">Open Patient</span></div><div class="small">John Smith · opens patient workspace</div></label>
+            <label class="item" for="view-consults"><div class="row"><span class="title">Follow up orthopaedics consult</span><span class="tag amber">Open Consult</span></div><div class="small">Mary Brown · opens consults view</div></label>
+            <label class="item" for="view-tasks"><div class="row"><span class="title">Complete discharge summary</span><span class="tag">Open Tasks</span></div><div class="small">David Lee · opens task board</div></label>
+          </div>
+          <div class="panel"><h2>Recent Activity</h2>
+            <div class="item"><strong>New cardiology consult</strong><br><span class="small">Received 10 minutes ago</span></div>
+            <div class="item"><strong>Lab result available</strong><br><span class="small">Mary Brown · Hb updated</span></div>
+            <div class="item"><strong>Medication reconciliation completed</strong><br><span class="small">David Lee · Pharmacist note added</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-patients">
+        <div class="detail">
+          <div class="row"><div><h2>John Smith</h2><div class="small">MRN 123456 · Ward B2 · Respiratory medicine</div></div><span class="tag red">High priority</span></div>
+          <div class="info-grid"><div class="info"><strong>Diagnosis</strong><br><span class="small">Pneumonia, COPD</span></div><div class="info"><strong>Pending</strong><br><span class="small">Bloods, discharge decision</span></div><div class="info"><strong>Risk</strong><br><span class="small">Deterioration watch</span></div></div>
+          <label class="formlabel">Quick note</label><textarea placeholder="Type a note as if documenting a brief clinical update..."></textarea>
+        </div>
+        <div class="grid">
+          <div class="panel"><h2>Patient List</h2>
+            <div class="item"><div class="row"><span class="title">John Smith</span><span class="tag red">High</span></div><span class="small">Ward B2 · pending discharge decision</span></div>
+            <div class="item"><div class="row"><span class="title">Mary Brown</span><span class="tag amber">Medium</span></div><span class="small">Ward 4A · allied health review</span></div>
+            <div class="item"><div class="row"><span class="title">David Lee</span><span class="tag green">Ready</span></div><span class="small">Ward 6C · summary incomplete</span></div>
+          </div>
+          <div class="panel"><h2>Patient Actions</h2>
+            <label class="item" for="view-copilot"><strong>Generate ward round summary</strong><br><span class="small">Opens AI Assistant</span></label>
+            <div class="item"><strong>Results review</strong><br><span class="small">CRP elevated · WCC borderline</span></div>
+            <div class="item"><strong>Discharge workspace</strong><br><span class="small">Summary draft · medicines pending</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-consults">
+        <div class="detail">
+          <div class="row"><div><h2>Cardiology Consult</h2><div class="small">John Smith · chest pain and troponin rise</div></div><span class="tag red">Urgent</span></div>
+          <label class="formlabel">Consult question</label>
+          <textarea>Please review John Smith for chest pain with troponin rise and advise on further cardiac investigation, monitoring requirements and suitability for discharge planning.</textarea>
+        </div>
+        <div class="grid">
+          <div class="panel"><h2>Consult Inbox</h2>
+            <div class="item"><div class="row"><span class="title">Cardiology</span><span class="tag red">Urgent</span></div><span class="small">John Smith</span></div>
+            <div class="item"><div class="row"><span class="title">Orthopaedics</span><span class="tag amber">Pending</span></div><span class="small">Mary Brown</span></div>
+            <div class="item"><div class="row"><span class="title">Pharmacy</span><span class="tag green">Responded</span></div><span class="small">David Lee</span></div>
+          </div>
+          <div class="panel"><h2>Create Consult</h2><label class="formlabel">Specialty</label><select><option>Cardiology</option><option>Respiratory</option><option>Pharmacy</option></select><label class="formlabel">Clinical question</label><textarea></textarea></div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-tasks">
+        <div class="detail">
+          <div class="row"><h2>Task Board</h2><span class="tag amber">8 due today</span></div>
+          <div class="item"><label><input type="checkbox"> Review abnormal blood results</label></div>
+          <div class="item"><label><input type="checkbox"> Finalise discharge summary</label></div>
+          <div class="item"><label><input type="checkbox"> Follow up orthopaedics consult</label></div>
+          <label class="formlabel">Add a task</label><input class="text" placeholder="e.g. Call family after ward round" />
+        </div>
+        <div class="grid">
+          <div class="panel"><h2>Linked Patient Task</h2><div class="item"><strong>Review abnormal blood results</strong><br><span class="small">Owner: Dr Lee · Due now · Linked item: CRP result</span></div><label class="formlabel">Outcome</label><textarea></textarea></div>
+          <div class="panel"><h2>Task Intelligence</h2><div class="item"><strong>Recommended next step</strong><br><span class="small">Review high-priority result before discharge documentation.</span></div></div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-messages">
+        <div class="detail"><div class="row"><h2>Ward B2 Team</h2><span class="tag green">Online</span></div><div class="item"><strong>Nurse Unit Manager</strong><br><span class="small">Can you review bed 12 before discharge?</span></div><div class="item"><strong>Dr Lee</strong><br><span class="small">I’ll review after the abnormal results are checked.</span></div><label class="formlabel">Reply</label><textarea></textarea></div>
+        <div class="grid"><div class="panel"><h2>Inbox</h2><div class="item"><strong>Ward B2 Team</strong><br><span class="small">Open message thread</span></div><div class="item"><strong>Pharmacy</strong><br><span class="small">Medication clarification</span></div></div><div class="panel"><h2>Team Updates</h2><div class="item"><strong>Allied Health</strong><br><span class="small">Mobility assessment booked for 14:00.</span></div></div></div>
+      </section>
+
+      <section class="screen" id="screen-copilot">
+        <div class="copilot"><h2>Clinical Copilot</h2><div class="small" style="color:#dbeafe;margin-bottom:12px">Ask for a summary, draft a consult, prioritise tasks or prepare discharge wording.</div><textarea placeholder="Try: summarise John Smith for ward round, draft cardiology consult, or prioritise my tasks..."></textarea><div class="btns"><button class="btn">Ask Copilot</button><button class="btn ghost">Summarise patient</button><button class="btn ghost">Prioritise tasks</button><button class="btn ghost">Draft consult</button></div><h2 style="margin-top:16px">Example Response</h2><div class="ai-output">Ward round summary:
+
+John Smith, Ward B2. Admitted with pneumonia and COPD exacerbation. Current concern is abnormal inflammatory markers and pending discharge decision. Suggested actions: review latest results, confirm oxygen and antibiotic plan, and update discharge readiness.</div></div>
+      </section>
+    </main>
+
+    <aside class="side">
+      <div class="copilot"><h2>Suggested Next Actions</h2><div class="ai-output">1. Review John Smith abnormal results.
+2. Finalise David Lee discharge summary.
+3. Follow up pending orthopaedics consult.</div></div>
+      <div class="panel"><h2>Live Flow Snapshot</h2><div class="row"><span>Pending consults</span><strong>3</strong></div><div class="row"><span>Ready for discharge</span><strong>2</strong></div><div class="row"><span>Unreviewed results</span><strong>5</strong></div><div class="row"><span>Team workload</span><span class="tag amber">Moderate</span></div></div>
+      <div class="panel"><h2>Demo Note</h2><div class="small">This version uses no JavaScript. The side icons and top tabs are plain HTML controls, so they should work even in restrictive viewers.</div></div>
+    </aside>
+  </div>
+</div>
+</body>
+</html>
